@@ -1,0 +1,94 @@
+{
+  "schema": "pibridge-manifest/2",
+  "privacy": "NON-SECRET build metadata ONLY. Never store API keys, tokens, credentials, or login/account data; never NDA/confidential content. For briefs, prompts, and chat logs record their LOCATION, never their contents.",
+  "generatedAt": "<<DATE>>",
+  "generatedBy": "<<building agent + BUILD_GUIDE revision>>",
+
+  "host": {
+    "os": "<<OS name + version>>",
+    "arch": "<<x64 | arm64 | ...>>",
+    "shell": { "primary": "<<pwsh | powershell | bash | zsh | ...>>", "version": "<<version>>", "windowsPowerShell51Present": false },
+    "piShellTool": "<<what pi's own shell/bash tool runs in: cmd | pwsh | git-bash | wsl>>"
+  },
+
+  "pi": {
+    "command": "<<PI_CMD>>",
+    "host": null,
+    "onPath": true,
+    "version": "<<PI_VERSION>>",
+    "needsNodeOnPath": false,
+    "lingersAfterAgentEnd": true,
+    "rpcEvents": {
+      "assistantText": "<<e.g. message_update -> assistantMessageEvent.type=text_delta -> .delta>>",
+      "accumulation": "<<append | cumulative>>",
+      "toolStart": "<<e.g. tool_execution_start>>",
+      "toolEnd": "<<e.g. tool_execution_end>>",
+      "end": "<<e.g. agent_end>>"
+    },
+    "helpRef": "pi-help.txt"
+  },
+
+  "runtimes": {
+    "node":   { "present": true,  "onPath": true,  "command": "<<node path>>",   "version": "<<e.g. v20.11.1>>", "manager": "<<system | nvm | fnm | volta | n | none>>" },
+    "python": { "present": false, "onPath": false, "command": "<<python path>>", "version": "<<e.g. 3.12.2>>",   "manager": "<<system | venv | conda | pyenv | uv | none>>" },
+    "other":  { "language": null, "command": null, "version": null },
+    "bridgeRuntime": "<<which runtime the bridge runs on: node | python | other>>"
+  },
+
+  "execution": {
+    "context": "<<global | venv | conda | container | shim (nvm/pyenv) | mixed>>",
+    "virtualEnv": "<<abs path to the active venv/conda env the bridge uses, or null>>",
+    "container": { "inContainer": false, "runtime": "<<docker | podman | wsl | none>>", "image": "<<image ref, or null>>" },
+    "transport": "<<local-subprocess | ssh | container-exec>>",
+    "transportNote": "HOW THE BRIDGE REACHES pi. 'local-subprocess' (default, as built): pi runs on THIS machine — PIDs, --cwd, the kill/cleanup sweeps, and wait --git-ahead are all LOCAL. 'ssh': pi runs on a REMOTE host (set pi.command to the ssh invocation e.g. 'ssh user@host pi', pi.host to the target) — the RPC stream works unchanged, but FOUR things become remote and MUST be adapted: (1) kill — proc.pid is the local ssh client, not remote pi; (2) --cwd — set it on the remote, not via the local working dir; (3) wait --git-ahead — run git on the remote; (4) build-time probing happens over ssh. 'container-exec': same idea across a docker/podman boundary.",
+    "piAndRuntimeSameSide": true
+  },
+
+  "bridge": {
+    "command": "<<PIBRIDGE>>",
+    "buildDir": "<<absolute build dir>>",
+    "skillDir": "<<absolute skill dir>>",
+    "argStyle": "single-value args use --opt=value (uniform; required for dash-leading values); boolean flags bare; args to the pi binary use pi's own space form",
+    "toolPolicy": "<<TOOL_POLICY>>",
+    "defaultModel": "<<DEFAULT_MODEL>>",
+    "models": [
+      { "model": "<<DEFAULT_MODEL>>", "agent": null, "roles": ["general"], "description": null }
+    ],
+    "modelRoles": "Each entry is a pi model (and 'agent' if this pi selects a persona/agent — else null) with one or more ROLE classes. Roles: general (default) | reviewer | coder | researcher | <custom>; combinations allowed. 'description' = optional freeform 'when to prefer this'; SKILL.md shows only the role names and points here. Asked AFTER the bridge passes its tests (Phase 6). A gate's role (below) resolves to a model carrying that role; falls back to defaultModel if none.",
+    "killEnabled": false,
+    "idleKillMinutes": 10,
+    "reviewTimeoutSeconds": 300,
+    "wallClockPadSeconds": 60,
+    "waitNeedsModel": false,
+    "defaultMarkers": ["READY TO BUILD", "REVISE FIRST", "OVERALL: SHIP", "OVERALL: REWORK"],
+    "gates": {
+      "design-research": { "role": "researcher", "markers": ["PROCEED", "RECONSIDER"], "advisory": true },
+      "brief-review":    { "role": "reviewer",   "markers": ["READY TO BUILD", "REVISE FIRST"] },
+      "code-review":     { "role": "reviewer",   "markers": ["OVERALL: SHIP", "OVERALL: REWORK"] }
+    }
+  },
+
+  "dispatchWake": {
+    "interface": "<<Claude Code CLI | Claude Desktop | pi-driving-pi | ...>>",
+    "mechanism": "<<HOST_DISPATCH_WAKE>>",
+    "doneSentinel": "<log-stem>.done",
+    "livenessProbe": "<log-stem>.status + transcript mtime/size",
+    "timeoutKillsProcess": false
+  },
+
+  "paths": {
+    "logs": "<<LOG_DIR>>",
+    "pidRegistry": "<<LOG_DIR>>/active.json",
+    "scratchPrompts": "<<scratch .prompts dir>>",
+    "promptTemplates": "<<templates dir>>",
+    "briefs": "<<where design/build briefs live — LOCATION ONLY, never contents>>",
+    "chatlogs": "<<where multi-round agent<->pi transcripts live — LOCATION ONLY, never contents>>"
+  },
+
+  "preferences": {
+    "integrationBranch": "<<e.g. main>>",
+    "tddPolicy": "<<e.g. hybrid: red-green two-commit for fixes; spec-first + mutation teeth-check for features>>",
+    "doneCommitMarker": "<<commit-subject marker for the final commit, e.g. the text [done]>>",
+    "notes": "<<any other non-private preference that should inform future changes>>"
+  }
+}

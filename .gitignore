@@ -1,0 +1,7 @@
+# Local Claude Code settings — not part of the shared kit
+.claude/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
